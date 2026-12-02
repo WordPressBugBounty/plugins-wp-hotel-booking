@@ -16,7 +16,7 @@ if ( empty( $pages ) ) {
 ?>
 <h2><?php esc_html_e( 'Pages Options', 'wp-hotel-booking' ); ?></h2>
 
-<p><?php esc_html_e( 'The pages will display content of Wp Hotel\'s necessary pages, such as: Rooms, Checkout, Cart', 'wp-hotel-booking' ); ?></p>
+<p><?php esc_html_e( 'The pages will display content of WP Hotel\'s necessary pages, such as: Rooms, Checkout, Cart', 'wp-hotel-booking' ); ?></p>
 <p><?php printf( wp_kses( __( 'If you are not sure, click <a href="%s" id="create-pages">here</a> to create pages automatically.', 'wp-hotel-booking' ), array( 'a' => array( 'href' => array(), 'id' => array() ) ) ), esc_url( wp_nonce_url( admin_url( 'index.php?page=wphb-setup&step=pages&auto-create' ) ) ) ); ?></p>
 
 <table class="form-field">
@@ -32,9 +32,9 @@ if ( empty( $pages ) ) {
 					$id       = $page['id'];
 					hb_dropdown_pages(
 						array(
-							'show_option_none'  => esc_html__( '---Select page---', 'wp-hotel-booking' ),
+							'show_option_none'  => __( '---Select page---', 'wp-hotel-booking' ),
 							'option_none_value' => '',
-							'add_new_title'     => esc_html__( '[ Add new page ]', 'wp-hotel-booking' ),
+							'add_new_title'     => __( '[ Add new page ]', 'wp-hotel-booking' ),
 							'add_new_value'     => 'add_new_page',
 							'name'              => 'settings[pages][' . $key . ']',
 							'selected'          => $selected,

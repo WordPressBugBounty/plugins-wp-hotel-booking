@@ -118,11 +118,6 @@ if ( ! function_exists( 'hb_customer_place_order_email' ) ) {
 
 		$format  = $settings->get( 'email_new_booking_format', 'html' );
 		$headers = 'Content-Type: ' . ( $format == 'html' ? 'text/html' : 'text/plain' ) . "\r\n";
-		// set mail from email
-		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
-		// set mail from name
-		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
-		add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
 
 		// customer place order email
 		$customer_email_subject      = __( 'Booking pending', 'wp-hotel-booking' );
@@ -140,6 +135,12 @@ if ( ! function_exists( 'hb_customer_place_order_email' ) ) {
 
 		if ( ! $customer_body ) {
 			return;
+		}
+
+		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
+		if ( 'html' === $format ) {
+			add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
 		}
 
 		$customer_send = wp_mail( $booking->customer_email, $customer_email_subject, $customer_body, $headers );
@@ -176,10 +177,17 @@ if ( ! function_exists( 'hb_customer_place_order_email' ) ) {
 		);
 
 		if ( ! $body ) {
+			remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+			remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+			remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 			return;
 		}
 
 		$admin_send = wp_mail( $admin_email, $subject, $body, $headers );
+
+		remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 
 		return ( $customer_send && $admin_send );
 	}
@@ -382,8 +390,10 @@ if ( ! function_exists( 'hb_customer_processing_booking_email' ) ) {
 			'booking-number' => $booking->get_booking_number(),
 			'site-title'     => wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ),
 		);
-		$subject     = str_replace( $find, $replace, $subject );
-		$subject     = apply_filters( 'hb_customer_processing_booking_email_subject', $subject, $booking, $to );
+		$subject      = str_replace( $find, $replace, $subject );
+		$subject      = apply_filters( 'hb_customer_processing_booking_email_subject', $subject, $booking, $to );
+		$heading      = str_replace( $find, $replace, $heading );
+		$heading_desc = str_replace( $find, $replace, $heading_desc );
 
 		$email_content = hb_get_template_content(
 			'emails/booking-accepted.php',
@@ -450,7 +460,9 @@ if ( ! function_exists( 'hb_completed_booking_email' ) ) {
 			'site-title'     => wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ),
 		);
 
-		$subject = str_replace( $find, $replace, $subject );
+		$subject            = str_replace( $find, $replace, $subject );
+		$email_heading      = str_replace( $find, $replace, $email_heading );
+		$email_heading_desc = str_replace( $find, $replace, $email_heading_desc );
 
 		$body = hb_get_template_content(
 			'emails/admin/admin-new-booking.php',
@@ -467,7 +479,17 @@ if ( ! function_exists( 'hb_completed_booking_email' ) ) {
 		}
 
 		$headers = 'Content-Type: ' . ( $format == 'html' ? 'text/html' : 'text/plain' ) . "\r\n";
-		$send    = wp_mail( $to, $subject, $body, $headers );
+		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
+		if ( 'html' === $format ) {
+			add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		}
+
+		$send = wp_mail( $to, $subject, $body, $headers );
+
+		remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 
 		return $send;
 	}
@@ -484,11 +506,6 @@ if ( ! function_exists( 'hb_new_customer_booking_email' ) ) {
 		$email_subject = hb_settings()->get( 'email_general_subject', __( 'Reservation', 'wp-hotel-booking' ) );
 
 		$headers[] = 'Content-Type: text/html; charset=UTF-8';
-		// set mail from email
-		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
-		// set mail from name
-		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
-		add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
 
 		$email_content = hb_get_template_content(
 			'emails/customer-booking.php',
@@ -513,10 +530,17 @@ if ( ! function_exists( 'hb_new_customer_booking_email' ) ) {
 
 		$email_subject = str_replace( $find, $replace, $email_subject );
 
-		$to   = ( $recipient && is_email( $recipient ) ) ? $recipient : $booking->customer_email;
+		$to = ( $recipient && is_email( $recipient ) ) ? $recipient : $booking->customer_email;
+
+		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
+		add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+
 		$send = wp_mail( $to, $email_subject, stripslashes( $email_content ), $headers );
 
 		remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 
 		return (bool) $send;
 	}
@@ -554,7 +578,9 @@ if ( ! function_exists( 'hb_cancel_booking_email' ) ) {
 			'site-title'     => wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ),
 		);
 
-		$subject = str_replace( $find, $replace, $subject );
+		$subject            = str_replace( $find, $replace, $subject );
+		$email_heading      = str_replace( $find, $replace, $email_heading );
+		$email_heading_desc = str_replace( $find, $replace, $email_heading_desc );
 
 		$body = hb_get_template_content(
 			'emails/admin/admin-cancel-booking.php',
@@ -571,7 +597,17 @@ if ( ! function_exists( 'hb_cancel_booking_email' ) ) {
 		}
 
 		$headers = 'Content-Type: ' . ( $format == 'html' ? 'text/html' : 'text/plain' ) . "\r\n";
-		$send    = wp_mail( $to, $subject, $body, $headers );
+		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
+		if ( 'html' === $format ) {
+			add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		}
+
+		$send = wp_mail( $to, $subject, $body, $headers );
+
+		remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 		// if ( $fo = fopen( WPHB_PLUGIN_PATH . '/new-booking.html', 'w+' ) ) {
 		// fwrite( $fo, $body );
 		// fclose($fo);
@@ -587,9 +623,20 @@ if ( ! function_exists( 'hb_cancel_customer_booking_email' ) ) {
 			return false;
 		}
 
-		$booking = WPHB_Booking::instance( $booking_id );
-		$subject = hb_settings()->get( 'email_cancel_booking_subject', 'Cancelled Reservation' );
-		$find    = array(
+		$settings           = hb_settings();
+		$booking            = WPHB_Booking::instance( $booking_id );
+		$subject            = $settings->get( 'email_cancel_booking_subject', 'Cancelled Reservation' );
+		$email_heading      = $settings->get( 'email_cancel_booking_heading' );
+		$email_heading_desc = $settings->get( 'email_cancel_booking_heading_desc' );
+
+		if ( empty( $email_heading ) ) {
+			$email_heading = __( 'Cancelled booking', 'wp-hotel-booking' );
+		}
+		if ( empty( $email_heading_desc ) ) {
+			$email_heading_desc = __( 'Booking has been marked cancelled', 'wp-hotel-booking' );
+		}
+
+		$find        = array(
 			'booking-date'   => '{booking_date}',
 			'booking-number' => '{booking_number}',
 			'site-title'     => '{site_title}',
@@ -601,30 +648,36 @@ if ( ! function_exists( 'hb_cancel_customer_booking_email' ) ) {
 			'site-title'     => wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ),
 		);
 
-		$subject = str_replace( $find, $replace, $subject );
+		$subject            = str_replace( $find, $replace, $subject );
+		$email_heading      = str_replace( $find, $replace, $email_heading );
+		$email_heading_desc = str_replace( $find, $replace, $email_heading_desc );
 
 		$headers[] = 'Content-Type: text/html; charset=UTF-8';
-		// set mail from email
-		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
-		// set mail from name
-		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
-		add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
 
 		$email_content = hb_get_template_content(
 			'emails/customer-cancelled.php',
 			array(
-				'booking' => $booking,
-				'options' => hb_settings(),
+				'booking'            => $booking,
+				'options'            => $settings,
+				'email_heading'      => $email_heading,
+				'email_heading_desc' => $email_heading_desc,
 			)
 		);
 
-		$to   = ( $recipient && is_email( $recipient ) ) ? $recipient : $booking->customer_email;
+		$to = ( $recipient && is_email( $recipient ) ) ? $recipient : $booking->customer_email;
+
+		add_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		add_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
+		add_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+
 		$send = wp_mail( $to, $subject, stripslashes( $email_content ), $headers );
 		// if ( $fo = fopen( WPHB_PLUGIN_PATH . '/customer-booking.html', 'w+' ) ) {
 		// fwrite( $fo, $email_content );
 		// fclose($fo);
 		// }
 		remove_filter( 'wp_mail_content_type', 'hb_set_html_content_type' );
+		remove_filter( 'wp_mail_from', 'hb_wp_mail_from' );
+		remove_filter( 'wp_mail_from_name', 'hb_wp_mail_from_name' );
 
 		return (bool) $send;
 	}
@@ -698,21 +751,11 @@ if ( ! function_exists( 'hb_get_email_settings_by_status' ) ) {
 			case 'completed':
 				$subject = $settings->get( 'email_general_subject' );
 				if ( empty( $subject ) ) {
-					$subject = $settings->get( 'email_new_booking_subject' );
-				}
-				if ( empty( $subject ) ) {
 					$subject = __( 'Reservation', 'wp-hotel-booking' );
 				}
 
-				$heading = $settings->get( 'email_new_booking_heading' );
-				if ( empty( $heading ) ) {
-					$heading = __( 'Completed Payment', 'wp-hotel-booking' );
-				}
-
-				$heading_desc = $settings->get( 'email_new_booking_heading_desc' );
-				if ( empty( $heading_desc ) ) {
-					$heading_desc = __( 'The customer has completed the transaction', 'wp-hotel-booking' );
-				}
+				$heading      = __( 'Thanks for your booking', 'wp-hotel-booking' );
+				$heading_desc = __( 'Thank you for making reservation at our hotel. We will try our best to bring the best service. Good luck and see you soon!', 'wp-hotel-booking' );
 				break;
 
 			case 'cancelled':
@@ -952,6 +995,7 @@ if ( ! function_exists( 'hb_ajax_render_email_preview' ) ) {
 		$status  = isset( $_REQUEST['status'] ) ? sanitize_key( $_REQUEST['status'] ) : 'processing';
 		$content = hb_get_sample_demo_email_content( $status );
 
+		nocache_headers();
 		header( 'Content-Type: text/html; charset=UTF-8' );
 		echo stripslashes( $content );
 		exit;
